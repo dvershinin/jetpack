@@ -77,7 +77,7 @@
 		"@wordpress/primitives": "4.39.0",
 		"@wordpress/route": "0.5.0",
 		"@wordpress/theme": "0.6.0",
-		"@wordpress/ui": "0.7.1-next.v.0",
+		"@wordpress/ui": "0.7.1-next.v.20260206T143.0",
 		"@wordpress/url": "4.39.0",
 		"clsx": "2.1.1",
 		"copy-webpack-plugin": "13.0.1",
