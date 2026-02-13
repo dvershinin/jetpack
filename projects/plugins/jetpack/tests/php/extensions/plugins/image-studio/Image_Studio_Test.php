@@ -382,51 +382,6 @@ class Image_Studio_Test extends \WP_UnitTestCase {
 	}
 
 	// -------------------------------------------------------------------------
-	// should_load_on_current_screen() tests
-	// -------------------------------------------------------------------------
-
-	/**
-	 * Test should_load_on_current_screen returns true on Media Library.
-	 */
-	public function test_should_load_on_media_library() {
-		$this->set_media_library_screen();
-		$this->assertTrue( ImageStudio\should_load_on_current_screen() );
-	}
-
-	/**
-	 * Test should_load_on_current_screen returns true on block editor with param.
-	 */
-	public function test_should_load_on_block_editor_with_param() {
-		$this->set_block_editor_screen();
-		$this->set_enable_image_studio_param();
-		$this->assertTrue( ImageStudio\should_load_on_current_screen() );
-	}
-
-	/**
-	 * Test should_load_on_current_screen returns false on block editor without param.
-	 */
-	public function test_should_not_load_on_block_editor_without_param() {
-		$this->set_block_editor_screen();
-		$this->assertFalse( ImageStudio\should_load_on_current_screen() );
-	}
-
-	/**
-	 * Test should_load_on_current_screen returns false on dashboard.
-	 */
-	public function test_should_not_load_on_dashboard() {
-		set_current_screen( 'dashboard' );
-		$this->assertFalse( ImageStudio\should_load_on_current_screen() );
-	}
-
-	/**
-	 * Test should_load_on_current_screen returns false when no screen.
-	 */
-	public function test_should_not_load_when_no_screen() {
-		$GLOBALS['current_screen'] = null;
-		$this->assertFalse( ImageStudio\should_load_on_current_screen() );
-	}
-
-	// -------------------------------------------------------------------------
 	// register_plugin() tests
 	// -------------------------------------------------------------------------
 
@@ -909,10 +864,11 @@ class Image_Studio_Test extends \WP_UnitTestCase {
 	// -------------------------------------------------------------------------
 
 	/**
-	 * Test AI image extensions are disabled when Image Studio is enabled.
+	 * Test AI image extensions are disabled when Image Studio is available.
 	 */
-	public function test_ai_extensions_disabled_when_enabled() {
+	public function test_ai_extensions_disabled_when_available() {
 		$this->enable_image_studio();
+		ImageStudio\register_plugin();
 		$this->make_ai_extensions_available();
 
 		ImageStudio\disable_jetpack_ai_image_extensions();
@@ -920,7 +876,7 @@ class Image_Studio_Test extends \WP_UnitTestCase {
 		foreach ( self::get_ai_image_extensions() as $ext ) {
 			$this->assertFalse(
 				\Jetpack_Gutenberg::is_available( $ext ),
-				"Extension $ext should be unavailable when Image Studio is enabled."
+				"Extension $ext should be unavailable when Image Studio is available."
 			);
 		}
 	}
@@ -930,6 +886,7 @@ class Image_Studio_Test extends \WP_UnitTestCase {
 	 */
 	public function test_ai_extensions_disabled_when_unified_experience() {
 		$this->enable_unified_experience();
+		ImageStudio\register_plugin();
 		$this->make_ai_extensions_available();
 
 		ImageStudio\disable_jetpack_ai_image_extensions();
@@ -943,10 +900,11 @@ class Image_Studio_Test extends \WP_UnitTestCase {
 	}
 
 	/**
-	 * Test AI image extensions are NOT disabled when Image Studio is disabled.
+	 * Test AI image extensions are NOT disabled when Image Studio is not available.
 	 */
-	public function test_ai_extensions_not_disabled_when_disabled() {
+	public function test_ai_extensions_not_disabled_when_not_available() {
 		$this->disable_image_studio();
+		ImageStudio\register_plugin();
 		$this->make_ai_extensions_available();
 
 		ImageStudio\disable_jetpack_ai_image_extensions();
@@ -954,109 +912,7 @@ class Image_Studio_Test extends \WP_UnitTestCase {
 		foreach ( self::get_ai_image_extensions() as $ext ) {
 			$this->assertTrue(
 				\Jetpack_Gutenberg::is_available( $ext ),
-				"Extension $ext should remain available when Image Studio is disabled."
-			);
-		}
-	}
-
-	// -------------------------------------------------------------------------
-	// disable_jetpack_ai_image_extensions() screen-aware tests
-	// -------------------------------------------------------------------------
-
-	/**
-	 * Test AI extensions are NOT disabled on block editor without query param.
-	 *
-	 * When get_current_screen() is available and Image Studio won't load
-	 * (no query param), the disable should be skipped.
-	 */
-	public function test_ai_extensions_not_disabled_on_block_editor_without_param() {
-		$this->enable_image_studio();
-		$this->make_ai_extensions_available();
-
-		// Screen available, block editor, no param → should_load is false → skip disable.
-		$this->set_block_editor_screen();
-		ImageStudio\disable_jetpack_ai_image_extensions();
-
-		foreach ( self::get_ai_image_extensions() as $ext ) {
-			$this->assertTrue(
-				\Jetpack_Gutenberg::is_available( $ext ),
-				"Extension $ext should stay available on block editor without query param."
-			);
-		}
-	}
-
-	/**
-	 * Test AI extensions ARE disabled on block editor with query param.
-	 */
-	public function test_ai_extensions_disabled_on_block_editor_with_param() {
-		$this->enable_image_studio();
-		$this->make_ai_extensions_available();
-
-		$this->set_block_editor_screen();
-		$this->set_enable_image_studio_param();
-		ImageStudio\disable_jetpack_ai_image_extensions();
-
-		foreach ( self::get_ai_image_extensions() as $ext ) {
-			$this->assertFalse(
-				\Jetpack_Gutenberg::is_available( $ext ),
-				"Extension $ext should be disabled on block editor with query param."
-			);
-		}
-	}
-
-	/**
-	 * Test AI extensions ARE disabled on Media Library.
-	 */
-	public function test_ai_extensions_disabled_on_media_library() {
-		$this->enable_image_studio();
-		$this->make_ai_extensions_available();
-
-		$this->set_media_library_screen();
-		ImageStudio\disable_jetpack_ai_image_extensions();
-
-		foreach ( self::get_ai_image_extensions() as $ext ) {
-			$this->assertFalse(
-				\Jetpack_Gutenberg::is_available( $ext ),
-				"Extension $ext should be disabled on Media Library."
-			);
-		}
-	}
-
-	/**
-	 * Test AI extensions are NOT disabled on non-editor, non-media screen.
-	 */
-	public function test_ai_extensions_not_disabled_on_dashboard() {
-		$this->enable_image_studio();
-		$this->make_ai_extensions_available();
-
-		set_current_screen( 'dashboard' );
-		ImageStudio\disable_jetpack_ai_image_extensions();
-
-		foreach ( self::get_ai_image_extensions() as $ext ) {
-			$this->assertTrue(
-				\Jetpack_Gutenberg::is_available( $ext ),
-				"Extension $ext should stay available on dashboard."
-			);
-		}
-	}
-
-	/**
-	 * Test AI extensions blanket-disabled when no screen is available.
-	 *
-	 * On the first call (during module load), get_current_screen() is not
-	 * available, so we blanket disable as a safe default.
-	 */
-	public function test_ai_extensions_blanket_disabled_when_no_screen() {
-		$this->enable_image_studio();
-		$this->make_ai_extensions_available();
-
-		$GLOBALS['current_screen'] = null;
-		ImageStudio\disable_jetpack_ai_image_extensions();
-
-		foreach ( self::get_ai_image_extensions() as $ext ) {
-			$this->assertFalse(
-				\Jetpack_Gutenberg::is_available( $ext ),
-				"Extension $ext should be disabled when no screen is available (blanket disable)."
+				"Extension $ext should remain available when Image Studio is not available."
 			);
 		}
 	}
@@ -1383,6 +1239,132 @@ class Image_Studio_Test extends \WP_UnitTestCase {
 	 */
 	public function test_headless_agent_provider_constant() {
 		$this->assertEquals( 'image-studio/headless-agent-provider', ImageStudio\HEADLESS_AGENT_PROVIDER );
+	}
+
+	// -------------------------------------------------------------------------
+	// add_image_studio_row_action() tests
+	// -------------------------------------------------------------------------
+
+	/**
+	 * Create a mock attachment post with a given MIME type.
+	 *
+	 * @param string $mime_type The MIME type for the attachment.
+	 * @return \WP_Post
+	 */
+	private function create_attachment_post( $mime_type = 'image/jpeg' ) {
+		$attachment_id = self::factory()->attachment->create(
+			array(
+				'post_mime_type' => $mime_type,
+				'post_type'      => 'attachment',
+			)
+		);
+		return get_post( $attachment_id );
+	}
+
+	/**
+	 * Test row action is added for supported JPEG image.
+	 */
+	public function test_row_action_added_for_jpeg() {
+		$post    = $this->create_attachment_post( 'image/jpeg' );
+		$actions = ImageStudio\add_image_studio_row_action( array( 'edit' => '<a>Edit</a>' ), $post );
+
+		$this->assertArrayHasKey( 'edit-with-ai', $actions );
+		$this->assertStringContainsString( 'Edit with AI', $actions['edit-with-ai'] );
+		$this->assertStringContainsString( 'big-sky-image-studio-link', $actions['edit-with-ai'] );
+		$this->assertStringContainsString( 'data-attachment-id="' . $post->ID . '"', $actions['edit-with-ai'] );
+	}
+
+	/**
+	 * Test row action is added for supported PNG image.
+	 */
+	public function test_row_action_added_for_png() {
+		$post    = $this->create_attachment_post( 'image/png' );
+		$actions = ImageStudio\add_image_studio_row_action( array( 'edit' => '<a>Edit</a>' ), $post );
+
+		$this->assertArrayHasKey( 'edit-with-ai', $actions );
+	}
+
+	/**
+	 * Test row action is added for supported WebP image.
+	 */
+	public function test_row_action_added_for_webp() {
+		$post    = $this->create_attachment_post( 'image/webp' );
+		$actions = ImageStudio\add_image_studio_row_action( array( 'edit' => '<a>Edit</a>' ), $post );
+
+		$this->assertArrayHasKey( 'edit-with-ai', $actions );
+	}
+
+	/**
+	 * Test row action is NOT added for unsupported MIME type (PDF).
+	 */
+	public function test_row_action_not_added_for_pdf() {
+		$post    = $this->create_attachment_post( 'application/pdf' );
+		$actions = ImageStudio\add_image_studio_row_action( array( 'edit' => '<a>Edit</a>' ), $post );
+
+		$this->assertArrayNotHasKey( 'edit-with-ai', $actions );
+	}
+
+	/**
+	 * Test row action is NOT added for unsupported MIME type (video).
+	 */
+	public function test_row_action_not_added_for_video() {
+		$post    = $this->create_attachment_post( 'video/mp4' );
+		$actions = ImageStudio\add_image_studio_row_action( array( 'edit' => '<a>Edit</a>' ), $post );
+
+		$this->assertArrayNotHasKey( 'edit-with-ai', $actions );
+	}
+
+	/**
+	 * Test row action is inserted before the 'edit' action.
+	 */
+	public function test_row_action_inserted_before_edit() {
+		$post    = $this->create_attachment_post( 'image/jpeg' );
+		$actions = ImageStudio\add_image_studio_row_action(
+			array(
+				'trash' => '<a>Trash</a>',
+				'edit'  => '<a>Edit</a>',
+				'view'  => '<a>View</a>',
+			),
+			$post
+		);
+
+		$keys = array_keys( $actions );
+		$this->assertSame( array( 'trash', 'edit-with-ai', 'edit', 'view' ), $keys );
+	}
+
+	/**
+	 * Test row action is appended when 'edit' action is not present.
+	 */
+	public function test_row_action_appended_when_no_edit_action() {
+		$post    = $this->create_attachment_post( 'image/jpeg' );
+		$actions = ImageStudio\add_image_studio_row_action(
+			array(
+				'trash' => '<a>Trash</a>',
+				'view'  => '<a>View</a>',
+			),
+			$post
+		);
+
+		$keys = array_keys( $actions );
+		$this->assertSame( array( 'trash', 'view', 'edit-with-ai' ), $keys );
+	}
+
+	/**
+	 * Test row action preserves all existing actions.
+	 */
+	public function test_row_action_preserves_existing_actions() {
+		$post    = $this->create_attachment_post( 'image/jpeg' );
+		$actions = ImageStudio\add_image_studio_row_action(
+			array(
+				'edit'  => '<a>Edit</a>',
+				'trash' => '<a>Trash</a>',
+			),
+			$post
+		);
+
+		$this->assertArrayHasKey( 'edit', $actions );
+		$this->assertArrayHasKey( 'trash', $actions );
+		$this->assertArrayHasKey( 'edit-with-ai', $actions );
 	}
 
 	// -------------------------------------------------------------------------

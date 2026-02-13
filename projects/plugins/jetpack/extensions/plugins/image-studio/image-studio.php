@@ -73,19 +73,6 @@ function has_enable_image_studio_param() {
 }
 
 /**
- * Determine if Image Studio should load on the current screen.
- *
- * - Media Library: load if either filter is true (no query param needed).
- * - Block editors (Post/Site Editor): load only with `enable_image_studio=1` query param.
- * - Other screens: don't load.
- *
- * @return bool
- */
-function should_load_on_current_screen() {
-	return is_media_library() || ( is_block_editor() && has_enable_image_studio_param() );
-}
-
-/**
  * Register the Image Studio plugin.
  *
  * Registers unconditionally when either filter is true. Screen-level gating
@@ -255,6 +242,71 @@ function enqueue_image_studio_admin() {
 add_action( 'admin_enqueue_scripts', __NAMESPACE__ . '\enqueue_image_studio_admin' );
 
 /**
+ * Adds an "Edit with AI" row action for supported image types in the media library list view.
+ *
+ * Inserts the action before the default "Edit" link so it's prominently visible.
+ * Only appears for image MIME types that Image Studio supports.
+ *
+ * @param array    $actions Row actions array.
+ * @param \WP_Post $post    The attachment post object.
+ * @return array Modified row actions.
+ */
+function add_image_studio_row_action( $actions, $post ) {
+	// Keep in sync with IMAGE_STUDIO_SUPPORTED_MIME_TYPES in packages/image-studio/src/types.ts.
+	$supported_mime_types = array(
+		'image/jpeg',
+		'image/jpg',
+		'image/png',
+		'image/webp',
+		'image/bmp',
+		'image/tiff',
+	);
+
+	if ( ! in_array( $post->post_mime_type, $supported_mime_types, true ) ) {
+		return $actions;
+	}
+
+	if ( ! current_user_can( 'edit_post', $post->ID ) ) {
+		return $actions;
+	}
+
+	$link = sprintf(
+		'<a href="#" class="big-sky-image-studio-link" data-attachment-id="%d">%s</a>',
+		absint( $post->ID ),
+		esc_html__( 'Edit with AI', 'jetpack' )
+	);
+
+	// Insert before the 'edit' action, or append if 'edit' is not present.
+	$new_actions = array();
+	foreach ( $actions as $key => $value ) {
+		if ( 'edit' === $key ) {
+			$new_actions['edit-with-ai'] = $link;
+		}
+		$new_actions[ $key ] = $value;
+	}
+
+	if ( ! isset( $new_actions['edit-with-ai'] ) ) {
+		$new_actions['edit-with-ai'] = $link;
+	}
+
+	return $new_actions;
+}
+
+/**
+ * Register the "Edit with AI" row action on the Media Library screen.
+ *
+ * @return void
+ */
+function register_row_action() {
+	if ( ! is_image_studio_enabled() || ! is_media_library() ) {
+		return;
+	}
+
+	add_filter( 'media_row_actions', __NAMESPACE__ . '\add_image_studio_row_action', 10, 2 );
+}
+add_action( 'current_screen', __NAMESPACE__ . '\register_row_action' );
+
+/**
  * Get the list of AI image extensions that conflict with Image Studio.
  *
  * @return array
@@ -269,32 +321,16 @@ function get_ai_image_extensions() {
 }
 
 /**
- * Disable Jetpack AI image extensions when Image Studio is active on the current screen.
+ * Disable Jetpack AI image extensions when Image Studio is available.
  *
- * This hook fires on `jetpack_register_gutenberg_extensions` which may run multiple
- * times: once during initial module load (before get_current_screen() is available)
- * and again inside Jetpack_Gutenberg::get_availability() during enqueue (where the
- * screen IS available).
- *
- * - First call (no screen): blanket disable as a safe default.
- * - Subsequent calls (screen available): only disable if Image Studio will actually
- *   load on this screen (i.e. should_load_on_current_screen() is true).
- *
- * This ensures AI extensions are restored on screens where Image Studio won't load
- * (e.g. Post Editor without the enable_image_studio=1 query param).
+ * When Image Studio is registered as an available extension, its AI image
+ * generation features replace the individual Jetpack AI image extensions.
  *
  * @return void
  */
 function disable_jetpack_ai_image_extensions() {
-	if ( ! is_image_studio_enabled() ) {
+	if ( ! \Jetpack_Gutenberg::is_available( FEATURE_NAME ) ) {
 		return;
-	}
-
-	// When the screen is available, only disable if Image Studio will actually load.
-	if ( function_exists( 'get_current_screen' ) && get_current_screen() ) {
-		if ( ! should_load_on_current_screen() ) {
-			return;
-		}
 	}
 
 	foreach ( get_ai_image_extensions() as $extension ) {
