@@ -9,6 +9,7 @@ import { useAnalytics } from '@automattic/jetpack-shared-extension-utils';
 import { MediaUpload } from '@wordpress/block-editor';
 import { BaseControl, Button, ExternalLink } from '@wordpress/components';
 import { useCallback, useMemo, useReducer, useRef } from '@wordpress/element';
+import { applyFilters } from '@wordpress/hooks';
 import { __ } from '@wordpress/i18n';
 import clsx from 'clsx';
 import useFeaturedImage from '../../hooks/use-featured-image';
@@ -253,6 +254,26 @@ export default function MediaSectionV2( {
 		[ updateMediaOptions, imageGeneratorSettings, recordEvent, analyticsData ]
 	);
 
+	const imageGenerationHandler = applyFilters( 'jetpack.ai.imageGenerationHandler', null, {
+		entryPoint: 'social-media',
+		onImageSelect: ( image: { id: number; url: string; mime?: string } ) => {
+			handleAiImageSelect( {
+				id: image.id,
+				url: image.url,
+				mime: image.mime || 'image/png',
+			} as WPMediaObject );
+		},
+		extra: {},
+	} ) as ( () => void ) | null;
+
+	const handleAiImageClick = useCallback( () => {
+		if ( imageGenerationHandler ) {
+			imageGenerationHandler();
+		} else {
+			toggleShowAiImageModal();
+		}
+	}, [ imageGenerationHandler, toggleShowAiImageModal ] );
+
 	const renderMediaUpload = useCallback( ( { open }: { open: () => void } ) => {
 		openMediaLibraryRef.current = open;
 		return null;
@@ -366,7 +387,7 @@ export default function MediaSectionV2( {
 								currentSource={ currentSource }
 								onSelect={ handleSourceSelect }
 								onMediaLibraryClick={ handleMediaLibraryClick }
-								onAiImageClick={ toggleShowAiImageModal }
+								onAiImageClick={ handleAiImageClick }
 								disabled={ disabled }
 								featuredImageId={ featuredImageId }
 							>
@@ -406,7 +427,7 @@ export default function MediaSectionV2( {
 							currentSource={ currentSource }
 							onSelect={ handleSourceSelect }
 							onMediaLibraryClick={ handleMediaLibraryClick }
-							onAiImageClick={ toggleShowAiImageModal }
+							onAiImageClick={ handleAiImageClick }
 							disabled={ disabled }
 							featuredImageId={ featuredImageId }
 						/>
