@@ -11,6 +11,7 @@ import {
 import {
 	getItemShapeStyles,
 	getSeriesLineStyles,
+	isValidHexColor,
 	mergeThemes,
 	resolveCssVariable,
 	normalizeColorToHex,
