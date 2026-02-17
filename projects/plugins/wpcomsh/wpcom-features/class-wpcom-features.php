@@ -1329,10 +1329,10 @@ class WPCOM_Features {
 			self::WPCOM_ALL_SITES,
 		),
 		self::SOCIAL_UNIFIED_UI_V1              => array(
+			self::WPCOM_ALL_SITES,
 			array(
-				// The feature is not available yet.
+				// The feature is not available on all Jetpack sites.
 				'before' => '2004-01-00',
-				self::WPCOM_ALL_SITES,
 				self::JETPACK_ALL_SITES,
 			),
 		),
